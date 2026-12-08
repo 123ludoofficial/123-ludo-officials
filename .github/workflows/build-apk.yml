@@ -14,9 +14,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Unzip project
-        run: |
-          unzip -q 123-ludo-main-updated.zip
-          ls 123-ludo-main
+        run: unzip -q 123-ludo-main-updated.zip
 
       - uses: actions/setup-java@v4
         with:
@@ -38,7 +36,13 @@ jobs:
         working-directory: 123-ludo-main
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --console=plain > ../build.log 2>&1
+
+      - name: SHOW ERRORS ONLY
+        if: failure()
+        run: |
+          echo "=========== ERRORS ==========="
+          grep -n -E "^e: |What went wrong|error:|FAILED|Could not|Unresolved|Execution failed" -A4 build.log | head -80
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
