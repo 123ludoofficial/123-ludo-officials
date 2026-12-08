@@ -13,9 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip project
+      - name: Prepare project
         run: |
-          unzip -q 123-ludo-main-updated.zip
+          if [ -f 123-ludo-main-updated.zip ]; then
+            unzip -oq 123-ludo-main-updated.zip
+          fi
           cp 123-ludo-main/ci_build.sh ./ci_build.sh
 
       - uses: actions/setup-java@v4
@@ -41,14 +43,16 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: 123-ludo-debug-apk
-          path: 123-ludo-main/app/build/outputs/apk/debug/*.apk
+          path: 123-ludo-main/app/build/outputs/apk/**/*.apk
 
       - name: Publish APK as GitHub Release
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp 123-ludo-main/app/build/outputs/apk/debug/*.apk 123-ludo.apk
+          APK_PATH=$(find 123-ludo-main/app/build/outputs/apk -name "*.apk" | head -n 1)
+          cp "$APK_PATH" 123-ludo.apk
           gh release create "build-${{ github.run_number }}" 123-ludo.apk \
+            --latest \
             --title "123 Ludo build ${{ github.run_number }}" \
-            --notes "Install 123-ludo.apk on Android."
+            --notes "Auto-built APK from GitHub commit ${{ github.sha }}."
